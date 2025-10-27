@@ -1,0 +1,49 @@
+const mongoose = require('mongoose');
+
+mongoose.connect('mongodb://127.0.0.1:27017/productsdb')
+  .then(() => console.log('MongoDB Connected Successfully'))
+  .catch(err => console.error('Connection Error:', err));
+
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  price: { type: Number, required: true, min: 0 },
+  category: { type: String, required: true }
+});
+
+const Product = mongoose.model('Product', productSchema);
+
+async function createProduct(name, price, category) {
+  const product = new Product({ name, price, category });
+  await product.save();
+  console.log('Product Created:', product);
+}
+
+async function getProducts() {
+  const products = await Product.find();
+  console.log('All Products:', products);
+}
+
+async function updateProduct(id, newData) {
+  const updated = await Product.findByIdAndUpdate(id, newData, { new: true });
+  console.log('Updated Product:', updated);
+}
+
+async function deleteProduct(id) {
+  const deleted = await Product.findByIdAndDelete(id);
+  console.log('Deleted Product:', deleted);
+}
+
+async function run() {
+  await Product.deleteMany({});
+  await createProduct('Laptop', 55000, 'Electronics');
+  await createProduct('T-Shirt', 999, 'Clothing');
+  await getProducts();
+  const product = await Product.findOne({ name: 'Laptop' });
+  if (product) await updateProduct(product._id, { price: 52000 });
+  await getProducts();
+  if (product) await deleteProduct(product._id);
+  await getProducts();
+  mongoose.connection.close();
+}
+
+run();
